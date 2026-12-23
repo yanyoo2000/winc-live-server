@@ -1,0 +1,175 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "declarative",
+  "id": "yanyoo2000.live-server",
+  "name": "live-server",
+  "version": "0.1.0",
+  "winc": ">=0.3.601",
+  "license": "MIT",
+  "description": "%plugin.description%",
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "node",
+      "args": ["${plugin:dir}/server.mjs"]
+    }
+  ],
+  "requires": [
+    {
+      "program": "node",
+      "url": "https://nodejs.org/"
+    }
+  ],
+  "contributes": {
+    "settings": [
+      {
+        "key": "port",
+        "title": "%setting.port.title%",
+        "description": "%setting.port.description%",
+        "type": "number",
+        "integer": true,
+        "min": 1,
+        "max": 65535,
+        "default": 5500
+      },
+      {
+        "key": "host",
+        "title": "%setting.host.title%",
+        "description": "%setting.host.description%",
+        "type": "string",
+        "default": "127.0.0.1"
+      },
+      {
+        "key": "openBrowser",
+        "title": "%setting.openBrowser.title%",
+        "description": "%setting.openBrowser.description%",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "liveReload",
+        "title": "%setting.liveReload.title%",
+        "description": "%setting.liveReload.description%",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "commands": [
+      {
+        "id": "serve-file",
+        "title": "%command.serveFile%",
+        "shell": false,
+        "command": "node",
+        "args": [
+          "${plugin:dir}/server.mjs",
+          "--root",
+          "${file:dir}",
+          "--open-file",
+          "${file:name}",
+          "--port",
+          "${setting:port}",
+          "--host",
+          "${setting:host}",
+          "--open",
+          "${setting:openBrowser}",
+          "--reload",
+          "${setting:liveReload}"
+        ],
+        "cwd": "${file:dir}",
+        "in": "terminal",
+        "save": "file",
+        "when": {
+          "extensions": ["html", "htm"]
+        }
+      },
+      {
+        "id": "serve-folder",
+        "title": "%command.serveFolder%",
+        "shell": false,
+        "command": "node",
+        "args": [
+          "${plugin:dir}/server.mjs",
+          "--root",
+          "${file:dir}",
+          "--port",
+          "${setting:port}",
+          "--host",
+          "${setting:host}",
+          "--open",
+          "${setting:openBrowser}",
+          "--reload",
+          "${setting:liveReload}"
+        ],
+        "cwd": "${file:dir}",
+        "in": "terminal",
+        "save": "all"
+      },
+      {
+        "id": "serve-project",
+        "title": "%command.serveProject%",
+        "shell": false,
+        "command": "node",
+        "args": [
+          "${plugin:dir}/server.mjs",
+          "--root",
+          "${project:root}",
+          "--port",
+          "${setting:port}",
+          "--host",
+          "${setting:host}",
+          "--open",
+          "${setting:openBrowser}",
+          "--reload",
+          "${setting:liveReload}"
+        ],
+        "cwd": "${project:root}",
+        "in": "terminal",
+        "save": "all"
+      }
+    ],
+    "buttons": [
+      {
+        "command": "yanyoo2000.live-server.serve-file",
+        "where": "toolbar",
+        "title": "live-server",
+        "icon": "winc:server",
+        "when": {
+          "extensions": ["html", "htm"]
+        }
+      }
+    ],
+    "menus": [
+      {
+        "command": "yanyoo2000.live-server.serve-file",
+        "where": ["file", "tab", "editor"],
+        "title": "%menu.serveFile%",
+        "icon": "winc:server",
+        "when": {
+          "extensions": ["html", "htm"]
+        }
+      },
+      {
+        "command": "yanyoo2000.live-server.serve-folder",
+        "where": ["folder"],
+        "title": "%menu.serveFolder%",
+        "icon": "winc:server"
+      },
+      {
+        "command": "yanyoo2000.live-server.serve-project",
+        "where": ["project"],
+        "title": "%menu.serveProject%",
+        "icon": "winc:server"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "alt+shift+l",
+        "command": "yanyoo2000.live-server.serve-file",
+        "when": {
+          "extensions": ["html", "htm"]
+        }
+      }
+    ]
+  }
+}

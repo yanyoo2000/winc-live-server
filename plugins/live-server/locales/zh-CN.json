@@ -1,0 +1,17 @@
+{
+  "plugin.description": "一键启动本地静态 HTTP 服务器并支持文件保存自动刷新（Live Reload）。",
+  "setting.port.title": "端口",
+  "setting.port.description": "默认监听端口，若被占用会自动顺延。",
+  "setting.host.title": "绑定地址",
+  "setting.host.description": "服务器绑定地址（填写 0.0.0.0 可供局域网访问）。",
+  "setting.openBrowser.title": "自动打开浏览器",
+  "setting.openBrowser.description": "启动服务后自动在默认浏览器中打开页面。",
+  "setting.liveReload.title": "自动热刷新",
+  "setting.liveReload.description": "监听目录下文件变动，保存后自动刷新浏览器页面。",
+  "command.serveFile": "live-server：打开当前 HTML",
+  "command.serveFolder": "live-server：在当前目录启动",
+  "command.serveProject": "live-server：在项目根目录启动",
+  "menu.serveFile": "用 live-server 打开",
+  "menu.serveFolder": "在此目录启动 live-server",
+  "menu.serveProject": "在项目根目录启动 live-server"
+}

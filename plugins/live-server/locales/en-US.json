@@ -1,0 +1,17 @@
+{
+  "plugin.description": "Start a local static HTTP server with live reload for HTML files and folders.",
+  "setting.port.title": "Port",
+  "setting.port.description": "Default port to listen on. Automatically increments if already in use.",
+  "setting.host.title": "Host",
+  "setting.host.description": "Address to bind the server to (use 0.0.0.0 for LAN access).",
+  "setting.openBrowser.title": "Open Browser",
+  "setting.openBrowser.description": "Automatically open the page in the default browser when started.",
+  "setting.liveReload.title": "Live Reload",
+  "setting.liveReload.description": "Automatically reload open HTML pages when files change.",
+  "command.serveFile": "live-server: Open Current HTML",
+  "command.serveFolder": "live-server: Serve Current Folder",
+  "command.serveProject": "live-server: Serve Project Root",
+  "menu.serveFile": "Open with live-server",
+  "menu.serveFolder": "Serve Folder with live-server",
+  "menu.serveProject": "Serve Project with live-server"
+}
