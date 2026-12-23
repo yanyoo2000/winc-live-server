@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-23
+
+- Handle `fs.watch` error events (e.g. when the served folder is deleted on Windows) and log a warning instead of crashing the server.
+
 ## 0.1.0 - 2026-12-23
 
 - Initial release of `live-server` declarative plugin for Winc.

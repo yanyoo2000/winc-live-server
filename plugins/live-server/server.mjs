@@ -289,6 +289,11 @@ function startWatcher() {
         }
       }, 120);
     });
+    watcher.on('error', (err) => {
+      console.warn(`[live-server] file watch error: ${err.message}`);
+      try { watcher.close(); } catch {}
+      watcher = null;
+    });
   } catch (err) {
     console.warn(`[live-server] file watch disabled: ${err.message}`);
   }
