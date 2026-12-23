@@ -31,14 +31,14 @@
         "integer": true,
         "min": 1,
         "max": 65535,
-        "default": 5500
+        "default": 4200
       },
       {
         "key": "host",
         "title": "%setting.host.title%",
         "description": "%setting.host.description%",
         "type": "string",
-        "default": "127.0.0.1"
+        "default": "localhost"
       },
       {
         "key": "openBrowser",

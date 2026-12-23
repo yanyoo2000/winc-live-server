@@ -20,7 +20,7 @@ A zero-dependency Winc declarative plugin to serve HTML files and folders with a
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `port` | `5500` | Initial listening port |
-| `host` | `127.0.0.1` | Bind host (`0.0.0.0` for LAN) |
+| `port` | `4200` | Initial listening port |
+| `host` | `localhost` | Bind host (`0.0.0.0` for LAN) |
 | `openBrowser` | `true` | Open default browser on start |
 | `liveReload` | `true` | Reload browser when files change |

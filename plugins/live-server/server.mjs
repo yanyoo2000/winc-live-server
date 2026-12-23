@@ -8,8 +8,8 @@ const args = process.argv.slice(2);
 const opts = {
   root: process.cwd(),
   openFile: '',
-  port: 5500,
-  host: '127.0.0.1',
+  port: 4200,
+  host: 'localhost',
   open: true,
   reload: true,
 };
@@ -19,7 +19,7 @@ for (let i = 0; i < args.length; i++) {
   const val = args[i + 1];
   if (key === '--root' && val) opts.root = path.resolve(val), i++;
   else if (key === '--open-file' && val) opts.openFile = val, i++;
-  else if (key === '--port' && val) opts.port = Number(val) || 5500, i++;
+  else if (key === '--port' && val) opts.port = Number(val) || 4200, i++;
   else if (key === '--host' && val) opts.host = val, i++;
   else if (key === '--open' && val) opts.open = val !== 'false', i++;
   else if (key === '--reload' && val) opts.reload = val !== 'false', i++;
@@ -245,7 +245,7 @@ function listenWithFallback(port, attemptsLeft = 50) {
   });
 
   server.listen(port, opts.host, () => {
-    const displayHost = opts.host === '0.0.0.0' ? '127.0.0.1' : opts.host;
+    const displayHost = opts.host === '0.0.0.0' ? 'localhost' : opts.host;
     const suffix = opts.openFile ? '/' + encodeURIComponent(opts.openFile) : '/';
     const url = `http://${displayHost}:${port}${suffix}`;
     console.log(`[live-server] Serving: ${opts.root}`);
