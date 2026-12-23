@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
@@ -79,6 +80,7 @@ function escapeHtml(s) {
 
 function renderDirectory(urlPath, dirPath) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.'))
     .sort((a, b) => (b.isDirectory() - a.isDirectory()) || a.name.localeCompare(b.name));
   const base = urlPath.endsWith('/') ? urlPath : urlPath + '/';
   const items = [];
@@ -120,7 +122,45 @@ function openBrowser(url) {
   }
 }
 
+let allowedHosts = new Set();
+
+function buildAllowedHosts(port, boundAddress) {
+  const hosts = new Set();
+  const add = (h) => {
+    const formatted = h.includes(':') && !h.startsWith('[') ? `[${h}]` : h;
+    const lower = formatted.toLowerCase();
+    hosts.add(`${lower}:${port}`);
+    if (port === 80) hosts.add(lower);
+  };
+  const h = opts.host.toLowerCase();
+  if (h === '0.0.0.0' || h === '::') {
+    add('localhost');
+    add('127.0.0.1');
+    add('::1');
+    for (const infos of Object.values(os.networkInterfaces())) {
+      for (const info of infos || []) {
+        if (info.address) add(info.address);
+      }
+    }
+  } else {
+    add(opts.host);
+    if (boundAddress) add(boundAddress);
+    if (h === 'localhost') {
+      add('127.0.0.1');
+      add('::1');
+    }
+  }
+  return hosts;
+}
+
 const server = http.createServer((req, res) => {
+  const hostHeader = (req.headers.host || '').toLowerCase();
+  if (!allowedHosts.has(hostHeader)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
   const rawUrl = (req.url || '/').split('?')[0];
 
   if (opts.reload && rawUrl === '/__live_reload') {
@@ -146,7 +186,8 @@ const server = http.createServer((req, res) => {
 
   const targetPath = path.resolve(opts.root, '.' + pathname);
   const rel = path.relative(opts.root, targetPath);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+  const segments = rel ? rel.split(/[\\/]+/) : [];
+  if (rel.startsWith('..') || path.isAbsolute(rel) || segments.some((seg) => seg.startsWith('.'))) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
@@ -164,10 +205,22 @@ const server = http.createServer((req, res) => {
   let filePath = targetPath;
   if (stat.isDirectory()) {
     const indexHtml = path.join(targetPath, 'index.html');
-    if (fs.existsSync(indexHtml) && fs.statSync(indexHtml).isFile()) {
+    let hasIndex = false;
+    try {
+      hasIndex = fs.statSync(indexHtml).isFile();
+    } catch {}
+    if (hasIndex) {
       filePath = indexHtml;
     } else {
-      const body = renderDirectory(pathname, targetPath);
+      let body;
+      try {
+        body = renderDirectory(pathname, targetPath);
+      } catch (err) {
+        const code = err && (err.code === 'EACCES' || err.code === 'EPERM') ? 403 : 500;
+        res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(code === 403 ? 'Forbidden' : 'Internal Server Error');
+        return;
+      }
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -183,8 +236,9 @@ const server = http.createServer((req, res) => {
   if (ext === '.html' || ext === '.htm') {
     fs.readFile(filePath, 'utf8', (err, data) => {
       if (err) {
-        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Internal Server Error');
+        const code = err.code === 'EACCES' || err.code === 'EPERM' ? 403 : 500;
+        res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(code === 403 ? 'Forbidden' : 'Internal Server Error');
         return;
       }
       res.writeHead(200, {
@@ -196,17 +250,23 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  res.writeHead(200, {
-    'Content-Type': contentType,
-    'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
-  });
   const stream = fs.createReadStream(filePath);
-  stream.on('error', () => {
-    if (!res.headersSent) res.writeHead(500);
-    res.end();
+  stream.on('open', () => {
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': 'no-store',
+    });
+    stream.pipe(res);
   });
-  stream.pipe(res);
+  stream.on('error', (err) => {
+    if (!res.headersSent) {
+      const code = err && (err.code === 'EACCES' || err.code === 'EPERM') ? 403 : 500;
+      res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(code === 403 ? 'Forbidden' : 'Internal Server Error');
+    } else {
+      res.end();
+    }
+  });
 });
 
 let watcher = null;
@@ -234,6 +294,23 @@ function startWatcher() {
   }
 }
 
+server.once('listening', () => {
+  const addr = server.address();
+  const activePort = typeof addr === 'object' && addr ? addr.port : opts.port;
+  const boundAddress = typeof addr === 'object' && addr ? addr.address : '';
+  allowedHosts = buildAllowedHosts(activePort, boundAddress);
+
+  const displayHost = opts.host === '0.0.0.0' || opts.host === '::' ? 'localhost' : opts.host;
+  const formattedHost = displayHost.includes(':') && !displayHost.startsWith('[') ? `[${displayHost}]` : displayHost;
+  const suffix = opts.openFile ? '/' + encodeURIComponent(opts.openFile) : '/';
+  const url = `http://${formattedHost}:${activePort}${suffix}`;
+  console.log(`[live-server] Serving: ${opts.root}`);
+  console.log(`[live-server] Local:   ${url}`);
+  console.log(`[live-server] Reload:  ${opts.reload ? 'ON' : 'OFF'} (Ctrl+C to stop)`);
+  startWatcher();
+  if (opts.open) openBrowser(url);
+});
+
 function listenWithFallback(port, attemptsLeft = 50) {
   server.once('error', (err) => {
     if (err.code === 'EADDRINUSE' && attemptsLeft > 0) {
@@ -244,16 +321,7 @@ function listenWithFallback(port, attemptsLeft = 50) {
     }
   });
 
-  server.listen(port, opts.host, () => {
-    const displayHost = opts.host === '0.0.0.0' ? 'localhost' : opts.host;
-    const suffix = opts.openFile ? '/' + encodeURIComponent(opts.openFile) : '/';
-    const url = `http://${displayHost}:${port}${suffix}`;
-    console.log(`[live-server] Serving: ${opts.root}`);
-    console.log(`[live-server] Local:   ${url}`);
-    console.log(`[live-server] Reload:  ${opts.reload ? 'ON' : 'OFF'} (Ctrl+C to stop)`);
-    startWatcher();
-    if (opts.open) openBrowser(url);
-  });
+  server.listen(port, opts.host);
 }
 
 function shutdown() {
