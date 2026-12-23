@@ -133,7 +133,7 @@
         "command": "yanyoo2000.live-server.serve-file",
         "where": "toolbar",
         "title": "live-server",
-        "icon": "winc:server",
+        "icon": "icons/live-server.svg",
         "when": {
           "extensions": ["html", "htm"]
         }
@@ -144,7 +144,7 @@
         "command": "yanyoo2000.live-server.serve-file",
         "where": ["file", "tab", "editor"],
         "title": "%menu.serveFile%",
-        "icon": "winc:server",
+        "icon": "winc:launch",
         "when": {
           "extensions": ["html", "htm"]
         }
@@ -153,13 +153,13 @@
         "command": "yanyoo2000.live-server.serve-folder",
         "where": ["folder"],
         "title": "%menu.serveFolder%",
-        "icon": "winc:server"
+        "icon": "winc:launch"
       },
       {
         "command": "yanyoo2000.live-server.serve-project",
         "where": ["project"],
         "title": "%menu.serveProject%",
-        "icon": "winc:server"
+        "icon": "winc:launch"
       }
     ],
     "keybindings": [
