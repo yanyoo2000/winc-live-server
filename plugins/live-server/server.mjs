@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -309,6 +310,9 @@ server.once('listening', () => {
   const formattedHost = displayHost.includes(':') && !displayHost.startsWith('[') ? `[${displayHost}]` : displayHost;
   const suffix = opts.openFile ? '/' + encodeURIComponent(opts.openFile) : '/';
   const url = `http://${formattedHost}:${activePort}${suffix}`;
+  if (activePort !== opts.port) {
+    console.log(`[live-server] Port ${opts.port} is in use, switched to ${activePort}`);
+  }
   console.log(`[live-server] Serving: ${opts.root}`);
   console.log(`[live-server] Local:   ${url}`);
   console.log(`[live-server] Reload:  ${opts.reload ? 'ON' : 'OFF'} (Ctrl+C to stop)`);
@@ -316,16 +320,54 @@ server.once('listening', () => {
   if (opts.open) openBrowser(url);
 });
 
-function listenWithFallback(port, attemptsLeft = 50) {
-  server.once('error', (err) => {
-    if (err.code === 'EADDRINUSE' && attemptsLeft > 0) {
-      listenWithFallback(port + 1, attemptsLeft - 1);
+function probePort(port, host) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host });
+    const done = (inUse) => {
+      socket.setTimeout(0);
+      socket.destroy();
+      resolve(inUse);
+    };
+    socket.setTimeout(300, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+}
+
+async function isPortInUse(port) {
+  const h = opts.host.toLowerCase();
+  const hosts = h === 'localhost' || h === '0.0.0.0' || h === '::'
+    ? ['127.0.0.1', '::1']
+    : [opts.host];
+  const results = await Promise.all(hosts.map((host) => probePort(port, host)));
+  return results.some(Boolean);
+}
+
+async function listenWithFallback(port, attemptsLeft = 50) {
+  const nextPort = () => (port > 0 && port < 65535 && attemptsLeft > 0 ? port + 1 : 0);
+
+  if (port > 0 && await isPortInUse(port)) {
+    listenWithFallback(nextPort(), attemptsLeft - 1);
+    return;
+  }
+
+  const onError = (err) => {
+    server.off('listening', onListening);
+    const retryable = err.code === 'EADDRINUSE' || (err.code === 'EACCES' && port >= 1024);
+    if (retryable && port > 0) {
+      listenWithFallback(nextPort(), attemptsLeft - 1);
     } else {
       console.error(`[live-server] failed to start: ${err.message}`);
       process.exit(1);
     }
-  });
+  };
 
+  const onListening = () => {
+    server.off('error', onError);
+  };
+
+  server.once('error', onError);
+  server.once('listening', onListening);
   server.listen(port, opts.host);
 }
 

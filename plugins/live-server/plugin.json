@@ -4,7 +4,7 @@
   "type": "declarative",
   "id": "yanyoo2000.live-server",
   "name": "live-server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "winc": ">=0.3.601",
   "license": "MIT",
   "description": "%plugin.description%",
